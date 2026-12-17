@@ -1,0 +1,312 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'chandrangrej28@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.freeFireUid is string && data.freeFireUid.size() <= 24 &&
+             data.walletBalanceRs is number && data.walletBalanceRs >= 0 && data.walletBalanceRs <= 1000000 &&
+             data.freePoints is int && data.freePoints >= 0 && data.freePoints <= 1000000 &&
+             data.winningPoints is number && data.winningPoints >= 0 && data.winningPoints <= 1000000 &&
+             data.lastClaimEpochMs is int && data.lastClaimEpochMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.type in ['DEPOSIT', 'CLAIM_POINTS', 'CONTEST_ENTRY', 'CONTEST_WIN', 'WITHDRAWAL'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+             data.currency in ['RS', 'POINTS'] &&
+             (!('provider' in data) || (data.provider is string && data.provider.size() <= 32)) &&
+             (!('accountRef' in data) || (data.accountRef is string && data.accountRef.size() <= 40)) &&
+             data.fee is number && data.fee >= 0 && data.fee <= 100000 &&
+             data.status in ['COMPLETED', 'PENDING'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSkillContest(data) {
+      return data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 60 &&
+             data.gameId is string && data.gameId.size() >= 1 && data.gameId.size() <= 40 &&
+             data.gameTitle is string && data.gameTitle.size() >= 1 && data.gameTitle.size() <= 60 &&
+             data.entryType in ['PAID', 'FREE_POINTS'] &&
+             data.entryFee is number && data.entryFee >= 0 && data.entryFee <= 100000 &&
+             data.topPrize is number && data.topPrize >= 0 && data.topPrize <= 1000000 &&
+             data.howToWin is string && data.howToWin.size() >= 1 && data.howToWin.size() <= 200 &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 8 &&
+             data.currentPlayers is int && data.currentPlayers >= 0 && data.currentPlayers <= data.maxPlayers &&
+             data.participantIds is list && data.participantIds.size() <= 8 &&
+             (data.participantIds.size() == 0 || data.participantIds[0] is string) &&
+             data.inviteCode is string && data.inviteCode.size() >= 1 && data.inviteCode.size() <= 24 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'COMPLETED'] &&
+             data.endsAtEpochMs is int && data.endsAtEpochMs > 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFreeFireRoom(data) {
+      return data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+             data.creatorHandle is string && data.creatorHandle.size() >= 1 && data.creatorHandle.size() <= 60 &&
+             data.roomCategory in ['CS_ROOM', 'FULL_MAP'] &&
+             data.modeTitle is string && data.modeTitle.size() >= 1 && data.modeTitle.size() <= 60 &&
+             data.formatLabel is string && data.formatLabel.size() >= 1 && data.formatLabel.size() <= 80 &&
+             data.entryType in ['PAID', 'FREE_POINTS'] &&
+             data.entryPoints is number && data.entryPoints >= 0 && data.entryPoints <= 100000 &&
+             data.prizePoints is number && data.prizePoints >= 0 && data.prizePoints <= 1000000 &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 12 &&
+             data.currentPlayers is int && data.currentPlayers >= 0 && data.currentPlayers <= data.maxPlayers &&
+             data.participantIds is list && data.participantIds.size() <= 12 &&
+             (data.participantIds.size() == 0 || data.participantIds[0] is string) &&
+             data.status in ['OPEN', 'FULL', 'COMPLETED'] &&
+             data.roomCode is string && data.roomCode.size() >= 1 && data.roomCode.size() <= 24 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWithdrawalRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 120 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 60 &&
+             data.adminEmail == 'chandrangrej28@gmail.com' &&
+             data.source in ['WINNING_POINTS', 'WALLET_BALANCE'] &&
+             data.provider in ['ESEWA', 'KHALTI', 'MYPAY'] &&
+             data.accountRef is string && data.accountRef.size() >= 7 && data.accountRef.size() <= 40 &&
+             data.amount is number && data.amount >= 25 && data.amount <= 1000000 &&
+             data.fee is number && data.fee >= 0 && data.fee <= 100000 &&
+             data.netAmount is number && data.netAmount >= 0 && data.netAmount <= 1000000 &&
+             data.currency in ['RS', 'POINTS'] &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'freeFireUid', 'walletBalanceRs',
+                         'freePoints', 'winningPoints', 'lastClaimEpochMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'freeFireUid', 'walletBalanceRs',
+                         'freePoints', 'winningPoints', 'lastClaimEpochMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == userId &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'displayName', 'freeFireUid', 'walletBalanceRs',
+                            'freePoints', 'winningPoints', 'lastClaimEpochMs', 'updatedAt'
+                          ])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'walletBalanceRs', 'winningPoints', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /transactions/{transactionId} {
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(transactionId);
+
+        allow create: if isSignedIn() &&
+                         (request.auth.uid == userId || isAdmin()) &&
+                         isValidId(transactionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'title', 'amount', 'currency', 'fee', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'title', 'amount', 'currency',
+                           'provider', 'accountRef', 'fee', 'status', 'createdAt'
+                         ]) &&
+                         isValidTransaction(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    match /contests/{contestId} {
+      allow get: if isSignedIn() &&
+                    isValidId(contestId) &&
+                    (existing().status == 'OPEN' ||
+                     existing().creatorId == request.auth.uid ||
+                     request.auth.uid in existing().participantIds);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.status == 'OPEN' ||
+                      resource.data.creatorId == request.auth.uid ||
+                      request.auth.uid in resource.data.participantIds);
+
+      allow create: if isSignedIn() &&
+                       isValidId(contestId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'creatorId', 'creatorName', 'gameId', 'gameTitle', 'entryType',
+                         'entryFee', 'topPrize', 'howToWin', 'maxPlayers', 'currentPlayers',
+                         'participantIds', 'inviteCode', 'status', 'endsAtEpochMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'creatorId', 'creatorName', 'gameId', 'gameTitle', 'entryType',
+                         'entryFee', 'topPrize', 'howToWin', 'maxPlayers', 'currentPlayers',
+                         'participantIds', 'inviteCode', 'status', 'endsAtEpochMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSkillContest(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(contestId) &&
+                       isValidSkillContest(incoming()) &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Player joins an open contest
+                         (existing().status == 'OPEN' &&
+                          !(request.auth.uid in existing().participantIds) &&
+                          existing().currentPlayers < existing().maxPlayers &&
+                          incoming().participantIds == existing().participantIds.concat([request.auth.uid]) &&
+                          incoming().currentPlayers == existing().currentPlayers + 1 &&
+                          (incoming().status == 'OPEN' || incoming().status == 'IN_PROGRESS') &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['participantIds', 'currentPlayers', 'status', 'updatedAt'])) ||
+                         // Action: Creator updates contest lifecycle status
+                         (existing().creatorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(contestId) &&
+                       existing().creatorId == request.auth.uid &&
+                       existing().status == 'OPEN';
+    }
+
+    match /freeFireRooms/{roomId} {
+      allow get: if isSignedIn() &&
+                    isValidId(roomId) &&
+                    (existing().status == 'OPEN' ||
+                     existing().creatorId == request.auth.uid ||
+                     request.auth.uid in existing().participantIds);
+
+      allow list: if isSignedIn() &&
+                     (resource.data.status == 'OPEN' ||
+                      resource.data.creatorId == request.auth.uid ||
+                      request.auth.uid in resource.data.participantIds);
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().creatorId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'creatorId', 'creatorHandle', 'roomCategory', 'modeTitle', 'formatLabel',
+                         'entryType', 'entryPoints', 'prizePoints', 'maxPlayers', 'currentPlayers',
+                         'participantIds', 'status', 'roomCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'creatorId', 'creatorHandle', 'roomCategory', 'modeTitle', 'formatLabel',
+                         'entryType', 'entryPoints', 'prizePoints', 'maxPlayers', 'currentPlayers',
+                         'participantIds', 'status', 'roomCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFreeFireRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       isValidFreeFireRoom(incoming()) &&
+                       existing().status != 'COMPLETED' &&
+                       incoming().creatorId == existing().creatorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Player joins an open Free Fire room
+                         (existing().status == 'OPEN' &&
+                          !(request.auth.uid in existing().participantIds) &&
+                          existing().currentPlayers < existing().maxPlayers &&
+                          incoming().participantIds == existing().participantIds.concat([request.auth.uid]) &&
+                          incoming().currentPlayers == existing().currentPlayers + 1 &&
+                          (incoming().status == 'OPEN' || incoming().status == 'FULL') &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['participantIds', 'currentPlayers', 'status', 'updatedAt'])) ||
+                         // Action: Creator updates room status
+                         (existing().creatorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       existing().creatorId == request.auth.uid &&
+                       existing().status == 'OPEN';
+    }
+
+    match /withdrawalRequests/{requestId} {
+      allow get: if isSignedIn() &&
+                    isValidId(requestId) &&
+                    (existing().userId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll([
+                         'userId', 'userEmail', 'userName', 'adminEmail', 'source',
+                         'provider', 'accountRef', 'amount', 'fee', 'netAmount',
+                         'currency', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userEmail', 'userName', 'adminEmail', 'source',
+                         'provider', 'accountRef', 'amount', 'fee', 'netAmount',
+                         'currency', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWithdrawalRequest(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       isValidWithdrawalRequest(incoming()) &&
+                       existing().status == 'PENDING' &&
+                       incoming().status in ['APPROVED', 'REJECTED'] &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if false;
+    }
+  }
+}

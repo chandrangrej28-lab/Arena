@@ -1,0 +1,6 @@
+{
+  "name": "ArenaMint",
+  "description": "Mobile-first esports and skill gaming contest app with wallet management, playable mini-games, Free Fire custom rooms, and payouts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

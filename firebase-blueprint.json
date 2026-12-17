@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player profile, Free Fire UID, and wallet balances in ArenaMint.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Player display name." },
+        "freeFireUid": { "type": "string", "description": "Saved Free Fire in-game UID." },
+        "walletBalanceRs": { "type": "number", "description": "Deposited Rupee balance." },
+        "freePoints": { "type": "integer", "description": "Claimable and earned free points." },
+        "winningPoints": { "type": "number", "description": "Withdrawable winning points balance." },
+        "lastClaimEpochMs": { "type": "integer", "description": "Epoch milliseconds of last 3-point claim." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "freeFireUid",
+        "walletBalanceRs",
+        "freePoints",
+        "winningPoints",
+        "lastClaimEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "Immutable ledger entry for deposits, point claims, contest entries, winnings, and withdrawals.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "type": { "type": "string", "enum": ["DEPOSIT", "CLAIM_POINTS", "CONTEST_ENTRY", "CONTEST_WIN", "WITHDRAWAL"] },
+        "title": { "type": "string", "description": "Human-readable transaction summary." },
+        "amount": { "type": "number", "description": "Transaction amount." },
+        "currency": { "type": "string", "enum": ["RS", "POINTS"] },
+        "provider": { "type": "string", "description": "Optional payout provider such as ESEWA or KHALTI." },
+        "accountRef": { "type": "string", "description": "Optional wallet ID or mobile number." },
+        "fee": { "type": "number", "description": "Estimated or applied processing fee." },
+        "status": { "type": "string", "enum": ["COMPLETED", "PENDING"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." }
+      },
+      "required": [
+        "userId",
+        "type",
+        "title",
+        "amount",
+        "currency",
+        "fee",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SkillContest": {
+      "title": "SkillContest",
+      "description": "Multiplayer skill-gaming contest room across the eight ArenaMint titles.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "creatorName": { "type": "string", "description": "Creator display handle." },
+        "gameId": { "type": "string", "description": "Game identifier." },
+        "gameTitle": { "type": "string", "description": "Game display title." },
+        "entryType": { "type": "string", "enum": ["PAID", "FREE_POINTS"] },
+        "entryFee": { "type": "number", "description": "Entry fee in Rs or Free Points." },
+        "topPrize": { "type": "number", "description": "Top prize pool in Rs or Points." },
+        "howToWin": { "type": "string", "description": "Concise rule summary." },
+        "maxPlayers": { "type": "integer", "description": "Maximum player capacity (2 to 8)." },
+        "currentPlayers": { "type": "integer", "description": "Current joined player count." },
+        "participantIds": { "type": "array", "description": "Bounded list of joined participant UIDs." },
+        "inviteCode": { "type": "string", "description": "Short invite code for sharing." },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "COMPLETED"] },
+        "endsAtEpochMs": { "type": "integer", "description": "Epoch milliseconds when entry closes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "gameId",
+        "gameTitle",
+        "entryType",
+        "entryFee",
+        "topPrize",
+        "howToWin",
+        "maxPlayers",
+        "currentPlayers",
+        "participantIds",
+        "inviteCode",
+        "status",
+        "endsAtEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FreeFireRoom": {
+      "title": "FreeFireRoom",
+      "description": "Custom Free Fire CS Room or Full Map Room skill contest.",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "creatorHandle": { "type": "string", "description": "Creator display handle." },
+        "roomCategory": { "type": "string", "enum": ["CS_ROOM", "FULL_MAP"] },
+        "modeTitle": { "type": "string", "description": "Mode name such as Clash Squad or Lone Wolf." },
+        "formatLabel": { "type": "string", "description": "Format summary such as 4v4 / 3v3 / 2v2 • Match Winner." },
+        "entryType": { "type": "string", "enum": ["PAID", "FREE_POINTS"] },
+        "entryPoints": { "type": "number", "description": "Entry fee in points." },
+        "prizePoints": { "type": "number", "description": "Prize pool in points." },
+        "maxPlayers": { "type": "integer", "description": "Maximum slots." },
+        "currentPlayers": { "type": "integer", "description": "Current joined slots." },
+        "participantIds": { "type": "array", "description": "Bounded list of joined UIDs." },
+        "status": { "type": "string", "enum": ["OPEN", "FULL", "COMPLETED"] },
+        "roomCode": { "type": "string", "description": "Custom room code." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "creatorId",
+        "creatorHandle",
+        "roomCategory",
+        "modeTitle",
+        "formatLabel",
+        "entryType",
+        "entryPoints",
+        "prizePoints",
+        "maxPlayers",
+        "currentPlayers",
+        "participantIds",
+        "status",
+        "roomCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WithdrawalRequest": {
+      "title": "WithdrawalRequest",
+      "description": "Pending payout request awaiting admin email approval from chandrangrej28@gmail.com.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Requester Firebase Auth UID." },
+        "userEmail": { "type": "string", "description": "Requester email address." },
+        "userName": { "type": "string", "description": "Requester display name." },
+        "adminEmail": { "type": "string", "description": "Designated approver email address." },
+        "source": { "type": "string", "enum": ["WINNING_POINTS", "WALLET_BALANCE"] },
+        "provider": { "type": "string", "enum": ["ESEWA", "KHALTI"] },
+        "accountRef": { "type": "string", "description": "Target eSewa or Khalti wallet ID / mobile." },
+        "amount": { "type": "number", "description": "Gross withdrawal amount." },
+        "fee": { "type": "number", "description": "5% withdrawal charge." },
+        "netAmount": { "type": "number", "description": "Net payout amount in Rs." },
+        "currency": { "type": "string", "enum": ["RS", "POINTS"] },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": [
+        "userId",
+        "userEmail",
+        "userName",
+        "adminEmail",
+        "source",
+        "provider",
+        "accountRef",
+        "amount",
+        "fee",
+        "netAmount",
+        "currency",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user wallet and Free Fire UID profile."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/WalletTransaction" },
+      "description": "User-scoped immutable wallet and contest transaction history."
+    },
+    "/contests/{contestId}": {
+      "schema": { "$ref": "#/entities/SkillContest" },
+      "description": "Shared skill gaming contest rooms."
+    },
+    "/freeFireRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/FreeFireRoom" },
+      "description": "Shared Free Fire custom match lobbies."
+    },
+    "/withdrawalRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/WithdrawalRequest" },
+      "description": "Withdrawal approval requests gated by admin chandrangrej28@gmail.com."
+    }
+  }
+}
