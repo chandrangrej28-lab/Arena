@@ -1,0 +1,23 @@
+Build Android APK
+
+On: push
+
+Jobs:
+
+Build:
+
+Runs-on: ubuntu-latest
+
+Steps:
+
+- Uses: actions/checkout@v4
+
+- Uses: actions/setup-java@v3
+
+With:
+
+Java-version: '17'
+
+- Run: chmod +x gradlew
+
+- Run: ./gradlew assembleDebug
